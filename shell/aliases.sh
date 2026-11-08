@@ -24,6 +24,8 @@ alias l1='ls -1'
 alias ll='la -l --no-user'
 alias l='ll --no-time --no-filesize'
 
+alias py='python'
+
 
 cxta eza ls 'eza \
 	-F always \

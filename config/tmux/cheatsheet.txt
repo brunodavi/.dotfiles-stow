@@ -8,7 +8,7 @@ C-c    nova sessao na hora
 N      nova sessao (pergunta nome)
 BTab   ultima sessao usada
 T      renomear sessao
-K      encerrar sessao
+X      encerrar sessao
 d      detach (tudo continua)
 shell: ta [nome] / tls / tkill
 

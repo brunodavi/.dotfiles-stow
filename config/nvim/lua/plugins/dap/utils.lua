@@ -29,7 +29,7 @@ local function is_own_code(frame, cwd)
     -- source.path ausente (alguns adaptadores só dão name) -> confiança no name,
     -- mas desconfia de nomes que são tipicamente pacotes/padding do sistema.
     if not src.path and src.name then
-      return not src.name:match("^(node_modules|\.venv|venv|site-packages|%b()|%b[])$")
+      return not M.is_external_module_name(src.name)
     end
   end
 
@@ -43,6 +43,34 @@ local function is_own_code(frame, cwd)
 
   -- caso ambíguo: considera próprio para não travar
   return true
+end
+
+-- Nomes de módulo que o adaptador só passa como `name` (Python em especial).
+-- Devem ser excluídos: são tipicamente pacotes externos / venv do sistema,
+-- nunca código fonte que você escreve no projeto.
+---@param name string nome do arquivo/módulo sem extensão
+---@return boolean true = é módulo externo -> ignorar (não é meu código)
+local function is_external_module_name(name)
+  if type(name) ~= "string" or name == "" then return false end
+  local lower = name:lower()
+  -- venv do sistema/interpretador + sites de instalação de pacotes
+  if lower:match("(%b())") then return true end
+  for _, p in ipairs({
+      "site-packages", "dist-packages", "node_modules", "\.venv", ".tox",
+      "__pycache__", "%[Core%]", "%[builtin%]",
+    }) do
+    if lower:find(p, 1, true) then return true end
+  end
+  -- módulo top-level genérico (sem sub-pasta): ex.: "os", "json" ->builtin.
+  -- Pula módulos como "meu_projeto/modulo.py" ou "package/modulo.dart",
+  -- que contêm uma pasta de primeiro nível e são provavelmente do projeto.
+  return not name:match("/") and #name.split(".") == 1
+    and lower ~= "init"
+    and vim.tbl_contains({
+        "__future__", "asyncio", "ctypes", "enum", "functools",
+        "importlib", "itertools", "logging", "os", "re", "sys",
+        "tempfile", "typing", "warnings", "pathlib", "collections",
+      }, name)
 end
 
 --- Ativa/desativa o filtro "só meu código" para step-over/step-into.
@@ -66,13 +94,12 @@ local function set_step_filter(enable)
 
   -- ligar: passo só nos frames do meu código pelo debugger.
   dap.setNextStepFilterFunction(function(frame)
-    return is_own_code(frame, vim.fn.getcwd())
+    return is_own_code(frame)
   end)
   vim.notify("DAP: step -> SÓ dentro do meu código (ignora dependências)",
     vim.log.levels.INFO, { title = "DAP" })
 end
 
-M.python_path = function()
 M.python_path = function()
   local env = vim.env.VIRTUAL_ENV
   if env and env ~= "" then
@@ -176,6 +203,15 @@ M.setup = function()
   local function with_desc(desc)
     return { silent = true, desc = desc }
   end
+
+  -- 'só meu código' no step: passo o debugger só nos frames do meu projeto,
+  -- ignorando node_modules/.venv/site-packages/SDK de terceiros.
+  local filter_on = false
+  map("n", "<leader>dF",
+    function()
+      set_step_filter(filter_on = not filter_on)
+    end,
+    with_desc "toggle my-code step filter")
 
   -- controle da sessão
   map("n", "<leader>dc", function()

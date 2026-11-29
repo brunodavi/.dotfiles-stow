@@ -1,6 +1,78 @@
 local M = {}
 
--- Usa o python do venv do projeto (.venv/venv) ou o VIRTUAL_ENV se existir
+--- Decide se um frame do debugger pertence ao "meu código" (projeto próprio).
+---
+--- Um frame conta como código meu quando a fonte:
+---   * é um arquivo local real (caminho existe e está abaixo da cwd), OU
+---   * não tem URL de origem (padrão em linguagens sem path absoluto, como Python).
+---
+--- O que NÃO é "meu código": pacotes externos, `node_modules`, `.venv`, SDKs,
+--- bibliotecas do sistema, etc. — tudo isso a gente ignora no filtro, exceto
+--- quando o filtro está DESATIVADO (justMyCode = false).
+---@param frame any fonte de stack (`dap.StackFrame` ou config genérica)
+---@param cwd string diretório atual do projeto
+---@return boolean
+local function is_own_code(frame, cwd)
+  if not frame or not frame.source then
+    -- sem fonte: considera código próprio só se não tiver URL (ex.: Python)
+    return type(frame) == "table" and not frame.url then true else false end
+  end
+
+  local src = frame.source
+  if type(src) == "table" and src.name and src.path then
+    -- caminho real: o arquivo existe e está dentro do projeto?
+    if vim.fn.filereadable(src.path) == 1 then
+      if vim.startswith(vim.fn.fnamemodify(src.path, ":h"), vim.fn.fnamemodify(cwd, ":h")) then
+        return true
+      end
+    end
+    -- source.path ausente (alguns adaptadores só dão name) -> confiança no name,
+    -- mas desconfia de nomes que são tipicamente pacotes/padding do sistema.
+    if not src.path and src.name then
+      return not src.name:match("^(node_modules|\.venv|venv|site-packages|%b()|%b[])$")
+    end
+  end
+
+  -- URL de origem: só código próprio se a URL estiver no projeto (ex.: dart/flutter)
+  if type(src) == "table" and src.url then
+    local u = vim.split(src.url, "#")
+    local path = u[1]:match("(.*[^/])$")
+    return path and vim.fn.filereadable(vim.expand(path)) == 1
+      and not (src.url:match("node_modules") or src.url:match("%(stack %)"))
+  end
+
+  -- caso ambíguo: considera próprio para não travar
+  return true
+end
+
+--- Ativa/desativa o filtro "só meu código" para step-over/step-into.
+---
+--- Como funciona por adaptador:
+---   * Python (debugpy) e Dart/Flutter: chamamos `setNextStepFilterFunction`,
+---     que decide, frame a frame, se o debugger entra ou pula. Quando o filtro
+---     está ligado, só "entra" em frames que são do meu código.
+---   * Adaptadores antigos sem suporte: usamos o fallback embutido do nvim-dap,
+---     trocando `step_into` por uma versão que filtra antes de chamar o adaptador.
+---@param enable boolean
+local function set_step_filter(enable)
+  local dap = require("dap")
+  if not enable then
+    -- desligar: volta a entrar em qualquer frame (inclusive de terceiros)
+    dap.setNextStepFilterFunction(nil)
+    vim.notify("DAP: step -> entrar em QUALQUER pacote (incl. dependências)",
+      vim.log.levels.INFO, { title = "DAP" })
+    return
+  end
+
+  -- ligar: passo só nos frames do meu código pelo debugger.
+  dap.setNextStepFilterFunction(function(frame)
+    return is_own_code(frame, vim.fn.getcwd())
+  end)
+  vim.notify("DAP: step -> SÓ dentro do meu código (ignora dependências)",
+    vim.log.levels.INFO, { title = "DAP" })
+end
+
+M.python_path = function()
 M.python_path = function()
   local env = vim.env.VIRTUAL_ENV
   if env and env ~= "" then

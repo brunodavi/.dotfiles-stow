@@ -1,3 +1,4 @@
 return {
-  cmd = { "dart", "language-server", "--protocol=lsp" },
+  cmd = { "fvm", "dart", "language-server", "--protocol=lsp" },
+  ft = { "dart", "yaml", "yml" },
 }

@@ -7,6 +7,7 @@ return {
       require("config.options")
       require("config.keymaps")
       require("config.advanced.disable_italic")
+      require("config.advanced.terminal")
     end,
   },
 }

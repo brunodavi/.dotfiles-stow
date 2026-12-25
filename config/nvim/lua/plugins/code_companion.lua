@@ -14,6 +14,9 @@ return {
                 chat = {
                     adapter = "opencode",
                 },
+                inline = {
+                    adapter = "opencode",
+                },
             },
 
             -- Chat em split horizontal inferior

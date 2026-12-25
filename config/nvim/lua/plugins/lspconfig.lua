@@ -12,6 +12,8 @@ return {
     "go",
     "dart",
     "nim",
+    "html",
+    "css",
   },
   dependencies = {
     "hrsh7th/cmp-nvim-lsp",

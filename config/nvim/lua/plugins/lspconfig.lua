@@ -14,6 +14,8 @@ return {
     "nim",
     "html",
     "css",
+    "scss",
+    "less",
   },
   dependencies = {
     "hrsh7th/cmp-nvim-lsp",

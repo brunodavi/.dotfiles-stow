@@ -29,6 +29,18 @@ return {
             "yaml",
             "toml",
             "bash",
+            "java",
+            "html",
+            "css",
+            "xml",
+            "markdown",
+            "markdown_inline",
+            "regex",
+            "diff",
+            "gitcommit",
+            "gitignore",
+            "dockerfile",
+            "sql",
         })
     end
 

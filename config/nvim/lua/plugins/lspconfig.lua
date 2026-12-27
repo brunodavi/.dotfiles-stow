@@ -16,6 +16,7 @@ return {
     "css",
     "scss",
     "less",
+    "java",
   },
   dependencies = {
     "hrsh7th/cmp-nvim-lsp",

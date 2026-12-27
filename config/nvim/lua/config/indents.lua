@@ -19,5 +19,5 @@ end
 indent({ "javascript", "typescript", "javascriptreact", "typescriptreact" }, 2, true) -- ts_ls
 indent({ "html", "css", "scss", "less" }, 2, true) -- html, cssls
 indent({ "dart", "nim", "lua", "json", "yaml" }, 2, true) -- dartls, nim_langserver
-indent({ "python", "c", "cpp", "cs" }, 4, true) -- jedi, clangd, omnisharp
+indent({ "python", "c", "cpp", "cs", "java" }, 4, true) -- jedi, clangd, omnisharp, jdtls
 indent({ "go" }, 4, false) -- gopls: tab de verdade
